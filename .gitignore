@@ -1,0 +1,4 @@
+existing-credentials.md
+*.env
+.env*
+CLAUDE.md
