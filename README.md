@@ -53,6 +53,7 @@ flowchart TD
     G -- "yes, patch supplied" --> H
     G -- "no patch, or rejected" --> I
     H -.-> N
+    N -. "back to step 1" .-> A2
 ```
 
 ## The flow, step by step
