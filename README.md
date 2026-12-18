@@ -5,7 +5,7 @@ When a Playwright test run fails on LambdaTest HyperExecute, this ServiceNow app
 **The short version:** GitHub runs the tests. ServiceNow gets the root cause and handles the approval.
 
 ```mermaid
-flowchart LR
+flowchart TD
     subgraph START["1 · Start a test run"]
         A1["ServiceNow<br/>dispatches the workflow"]
         A2["Push or PR<br/>to main"]
@@ -35,6 +35,7 @@ flowchart LR
     subgraph OUT["6 · Outcome"]
         H["Fix PR opened<br/>(only if LambdaTest<br/>gave a code patch)"]
         I["Task back to developer<br/>with root cause + evidence"]
+        N["PR to main starts<br/>a new test run (step 1)"]
     end
 
     A1 --> B
@@ -51,7 +52,7 @@ flowchart LR
     F --> G
     G -- "yes, patch supplied" --> H
     G -- "no patch, or rejected" --> I
-    H -. "PR to main starts<br/>a new test run" .-> A2
+    H -.-> N
 ```
 
 ## The flow, step by step
