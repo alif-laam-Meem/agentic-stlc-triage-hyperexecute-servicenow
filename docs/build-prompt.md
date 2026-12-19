@@ -94,7 +94,7 @@ Set up each prerequisite at the stage shown in its heading. Verify it, report th
 - There is no app in the repo. The tests run against public sites: `https://playwright.dev/` and `https://www.amazon.com/`. Playwright has no `webServer` and HyperExecute has no tunnel.
 - Tests: `tests/*.spec.ts` (`example`, `test-1`, `test-1-pom`, `test-2`, `test-2-pom`), with the page object `pages/amazon-home.page.ts`. The MCP may report either a spec or the page object as `filename`; PR-5 resolves both.
 - `fixtures/lambdatest.fixture.ts` replaces `page` with a LambdaTest cloud browser (Chrome latest, Windows 11, with video, console and network logs) when `LT_CLOUD=true`, and reports each test's pass or fail to its session.
-- `hyperExecute.yaml` settings: `runson: win`, Node 22, `autosplit`, `concurrency: 2`, `testDiscovery` via `node scripts/discover-tests.js`, `retryOnFailure: false`, `env` `CI=true` and `LT_CLOUD=true`. With `CI=true`, `playwright.config.ts` retries each failed test twice with one worker.
+- `hyperExecute.yaml` settings: `runson: win`, Node 22, `autosplit`, `concurrency: 5` (up to 5 machines and 5 LambdaTest sessions at once), `testDiscovery` via `node scripts/discover-tests.js`, `retryOnFailure: false`, `env` `CI=true` and `LT_CLOUD=true`. With `CI=true`, `playwright.config.ts` retries each failed test twice with one worker.
 - The Amazon tests can be unstable (bot checks, layout changes), so they are a likely source of real failures.
 
 ---
@@ -125,7 +125,7 @@ Set up each prerequisite at the stage shown in its heading. Verify it, report th
   - field sizes: text fields at least 4,000 characters; `mcp_ai_raw`, `mcp_ai_error_timeline` and `raw_json` at least 65,000. Nothing is cut on the ServiceNow side.
   - code correlation: `source_path`, `source_match`, `source_snippet`, `source_note`
   - evidence links
-- `stlc_remediation`, extending `task`: created only when the job's AI RCA wait is over (`ai_rca_wait_state` = `complete` or `timed_out`), so a developer never gets a task that changes minutes later. Run, job and failure records are created straight away. One per AI RCA row; one per `errors[]` row only when its stage has no AI RCA result or the row has a non-empty `mcp_patch_diff` (otherwise the `errors[]` row is evidence only, so a stage with an AI RCA does not get extra tasks); one per `analyze:` row. Fields: failure reference, `proposed_patch` (taken only from `mcp_patch_diff`; never from `mcp_remediation` or `mcp_ai_steps_to_fix`, which are prose), `approval_state`, `approved_by`, `approved_at`, `branch`, `pr_url`
+- `stlc_remediation`, extending `task`: created only when the job's AI RCA wait is over (`ai_rca_wait_state` = `complete` or `timed_out`), so a developer never gets a task that changes minutes later. Run, job and failure records are created straight away. One per AI RCA row, including each retry of the same test: a stage with several AI RCA results gets several tasks, even when their categories differ (job #88257 gave 6 results for one stage across 3 categories). Each task shows the other AI RCA results on its stage. One per `errors[]` row only when its stage has no AI RCA result or the row has a non-empty `mcp_patch_diff` (otherwise the `errors[]` row is evidence only, so a stage with an AI RCA does not get extra tasks); one per `analyze:` row. Fields: failure reference, `proposed_patch` (taken only from `mcp_patch_diff`; never from `mcp_remediation` or `mcp_ai_steps_to_fix`, which are prose), `approval_state`, `approved_by`, `approved_at`, `branch`, `pr_url`
 
 **Script Includes**
 - `LambdaTestMcpClient` (PR-2, PR-3): `connect`, `callTool`, `callToolWithRetry`, `refreshToken`, the SSE parser, and fenced-JSON extraction.
@@ -173,6 +173,7 @@ Per-error fields (errors[]) — only on rows with rca_source = mcp_task_errors:
   rca: <mcp_rca or "MCP returned no root cause">
   remediation: <mcp_remediation or "MCP returned no remediation">
 On AI RCA rows instead: other errors on this stage: <count, linking to the errors[] rows with the same stage_id>
+  other AI RCA results on this stage: <count, each as test_id · category / parent category, linking to its row and task>
 patch_diff: <mcp_patch_diff or "none">
 analyze_job report: <stage, passRate, logErrorLines>
 --- CODE EVIDENCE (GitHub alif-laam-Meem/playwright-hyperexecute-example01@<commit>) ---
